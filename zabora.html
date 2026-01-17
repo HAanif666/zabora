@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zabora | Neural OS</title>
+    <link rel="icon" type="image/png" href="Copilot_20260116_155922.png">
+    <script src="https://js.puter.com/v2/"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --brand: #8b5cf6; --bg: #ffffff; --sidebar: #fbfbfc; 
+            --border: #f0f0f2; --text: #1a1a1c; --user-bubble: #f4f4f7;
+        }
+
+        body { background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+
+        /* FIX: pointer-events: none ensures background doesn't block typing */
+        .bg-glow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; overflow: hidden; }
+        .glow-1 { position: absolute; width: 600px; height: 600px; background: rgba(139, 92, 246, 0.08); filter: blur(120px); top: -150px; right: -150px; }
+
+        /* Sidebar */
+        #sidebar { width: 260px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 30px 20px; z-index: 10; }
+        .sidebar-logo { width: 42px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 8px 20px rgba(139, 92, 246, 0.15); }
+        
+        .nav-item { padding: 12px 15px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; color: #64748b; transition: 0.2s; display: flex; align-items: center; gap: 10px; text-decoration: none; margin-bottom: 5px; }
+        .nav-item:hover { background: #f1f5f9; color: var(--text); }
+        .nav-active { background: #f1f5f9; color: var(--brand); font-weight: 600; }
+
+        /* Main Workspace */
+        #main { flex-grow: 1; display: flex; flex-direction: column; height: 100vh; position: relative; z-index: 5; background: transparent; }
+        #header { padding: 15px 40px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #94a3b8; background: white; }
+
+        #chatContent { flex-grow: 1; padding: 40px 18%; overflow-y: auto; scroll-behavior: smooth; }
+
+        /* Bubbles */
+        .msg { margin-bottom: 40px; animation: msgAppear 0.4s ease-out; }
+        .msg.user { display: flex; justify-content: flex-end; }
+        .msg.user .bubble { background: var(--user-bubble); padding: 14px 24px; border-radius: 22px 22px 4px 22px; max-width: 75%; border: 1px solid #eef2f6; }
+        
+        .msg.bot { display: flex; gap: 20px; }
+        .msg.bot .avatar { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
+        .msg.bot .bubble { flex-grow: 1; line-height: 1.8; font-size: 1.05rem; color: #334155; }
+
+        .thought-trace { font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .dot { width: 6px; height: 6px; background: var(--brand); border-radius: 50%; animation: pulse 1s infinite; }
+
+        /* Floating Input */
+        .input-wrapper { padding: 20px 18% 40px; background: linear-gradient(to top, white 80%, transparent); }
+        .input-pill { background: white; border: 1px solid var(--border); border-radius: 28px; padding: 10px 18px; display: flex; align-items: center; box-shadow: 0 12px 40px rgba(0,0,0,0.06); }
+        input { flex-grow: 1; border: none; outline: none; padding: 10px; font-size: 1rem; font-family: inherit; background: transparent; }
+        .btn-icon { background: none; border: none; cursor: pointer; padding: 8px; transition: 0.2s; }
+
+        @keyframes msgAppear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow"><div class="glow-1"></div></div>
+
+    <div id="sidebar">
+        <img src="Copilot_20260116_155922.png" class="sidebar-logo">
+        <div class="nav-item nav-active" onclick="location.reload()">✨ New Neural Link</div>
+        <a href="pricing.html" class="nav-item">💎 Zabora Plus</a>
+        <a href="privacy.html" class="nav-item">🔒 Privacy</a>
+        
+        <div style="margin-top:auto; padding: 20px; background: #f8fafc; border-radius: 18px; text-align: center;">
+            <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px;">Founder Edition</p>
+            <button onclick="location.href='pricing.html'" style="background: var(--brand); color: white; border: none; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 600; width: 100%;">Upgrade</button>
+        </div>
+    </div>
+
+    <div id="main">
+        <div id="header">
+            <div>Zabora OS v3.5</div>
+            <div id="status-tag" style="color: #10b981;">● Neural Connection Stable</div>
+        </div>
+
+        <div id="chatContent"></div>
+
+        <div class="input-wrapper">
+            <div class="input-pill">
+                <button class="btn-icon" onclick="generateArt()">🎨</button>
+                <input type="text" id="userInput" placeholder="Ask Zabora anything..." onkeydown="if(event.key === 'Enter') runExecute()">
+                <button class="btn-icon" onclick="runExecute()">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 28px; height: 28px;">
+                        <path d="M7 11L12 6L17 11M12 18V7" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chatMemory = [{ role: "system", content: "You are Zabora. You can browse live events. You are sleek, helpful, and brilliant." }];
+
+        async function runExecute() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if(!text) return;
+
+            appendMsg('user', text);
+            input.value = "";
+            chatMemory.push({ role: "user", content: text });
+
+            const botArea = appendMsg('bot', `<div class="thought-trace"><div class="dot"></div> Browsing neural pathways...</div><div class="res"></div>`);
+            
+            try {
+                // FIXED: Using gpt-4o-search-preview for LIVE DATA
+                const response = await puter.ai.chat(chatMemory, { model: 'gpt-4o-search-preview' });
+                const answer = (typeof response === 'string') ? response : response.message.content;
+                
+                botArea.querySelector('.thought-trace').style.display = 'none';
+                botArea.querySelector('.res').innerHTML = answer.replace(/\n/g, '<br>');
+                chatMemory.push({ role: "assistant", content: answer });
+            } catch (err) {
+                botArea.querySelector('.res').innerHTML = "Neural Timeout. Please retry.";
+            }
+        }
+
+        async function generateArt() {
+            const p = prompt("What should Zabora paint?");
+            if(!p) return;
+            appendMsg('user', `Generate: ${p}`);
+            const botArea = appendMsg('bot', `<div class="thought-trace"><div class="dot"></div> Visualizing...</div><div class="res"></div>`);
+            try {
+                const img = await puter.ai.txt2img(p);
+                img.style.width = "100%"; img.style.borderRadius = "15px"; img.style.marginTop = "10px";
+                botArea.querySelector('.thought-trace').style.display = 'none';
+                botArea.querySelector('.res').appendChild(img);
+            } catch(e) { botArea.querySelector('.res').innerText = "Art link failed."; }
+        }
+
+        function appendMsg(role, content) {
+            const chat = document.getElementById('chatContent');
+            const div = document.createElement('div');
+            div.className = `msg ${role}`;
+            div.innerHTML = role === 'bot' ? `<img src="Copilot_20260116_155922.png" class="avatar"><div class="bubble">${content}</div>` : `<div class="bubble">${content}</div>`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+            return div.querySelector('.bubble');
+        }
+
+        window.onload = () => {
+            const params = new URLSearchParams(window.location.search);
+            if(params.has('status')) {
+                appendMsg('bot', "✨ **UPGRADE SUCCESSFUL.** Welcome to Zabora Plus. Your priority neural link is now active.");
+                document.getElementById('status-tag').innerHTML = "● Zabora Plus Active";
+            } else {
+                appendMsg('bot', "Hello. I am **Zabora**. Your neural connection is live. How can I assist you?");
+            }
+        };
+    </script>
+</body>
+</html>
